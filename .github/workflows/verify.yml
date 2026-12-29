@@ -1,0 +1,30 @@
+name: Verify CampusResolve
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tests/*.test.mjs
+      - run: npm install --prefix "$RUNNER_TEMP/check" playwright@1.56.1
+      - run: NODE_PATH="$RUNNER_TEMP/check/node_modules" node tests/browser.cjs
+  team:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exercise shared desk with disposable keys
+        run: |
+          export DB_PASSWORD="$(openssl rand -hex 24)"
+          export STAFF_KEY="$(openssl rand -hex 24)"
+          export REPORTER_KEY="$(openssl rand -hex 24)"
+          trap 'docker compose logs --tail=40 desk insights' ERR
+          docker compose up --build --wait
+          python tests/integration.py
+          docker compose down

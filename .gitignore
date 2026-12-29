@@ -1,0 +1,10 @@
+node_modules/
+.local/
+target/
+__pycache__/
+*.pyc
+.env*
+*.log
+*.db
+*.zip
+.venv/
